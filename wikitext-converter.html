@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Text to PageForms WikiText Converter</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        
+        :root {
+            --color-text-primary: #2c2c2c;
+            --color-text-secondary: #666666;
+            --color-text-tertiary: #1a1a1a;
+            --color-bg-primary: #fafafa;
+            --color-bg-secondary: #ffffff;
+            --color-border: #e0e0e0;
+        }
+
+        body {
+            font-family: Georgia, 'Times New Roman', serif;
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px 20px;
+            background-color: var(--color-bg-primary);
+            color: var(--color-text-primary);
+            line-height: 1.6;
+        }
+        
+        h1 {
+            font-size: 28px;
+            font-weight: 400;
+            margin-bottom: 10px;
+            color: var(--color-text-tertiary);
+        }
+
+        a {
+            color: var(--color-text-primary);
+            text-decoration: none;
+        }
+
+        a:hover {
+            text-decoration: underline;
+        }
+        
+        .subtitle {
+            font-size: 14px;
+            color: var(--color-text-secondary);
+            margin-bottom: 30px;
+            font-style: italic;
+        }
+        
+        .section {
+            background: var(--color-bg-secondary);
+            padding: 25px;
+            margin-bottom: 20px;
+            border: 1px solid var(--color-border);
+            border-radius: 2px;
+        }
+        
+        h2 {
+            font-size: 16px;
+            font-weight: 600;
+            margin-top: 0;
+            margin-bottom: 15px;
+            color: var(--color-text-tertiary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-size: 13px;
+        }
+        
+        textarea {
+            width: 100%;
+            min-height: 180px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 13px;
+            padding: 15px;
+            border: 1px solid #d0d0d0;
+            border-radius: 2px;
+            resize: vertical;
+            background-color: #fefefe;
+            line-height: 1.5;
+        }
+        
+        textarea:focus {
+            outline: none;
+            border-color: var(--color-text-secondary);
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+        
+        button {
+            padding: 12px 24px;
+            font-size: 14px;
+            font-family: Georgia, serif;
+            cursor: pointer;
+            border: 1px solid var(--color-text-primary);
+            background-color: var(--color-bg-secondary);
+            color: var(--color-text-primary);
+            border-radius: 2px;
+            transition: all 0.2s;
+            font-weight: 500;
+        }
+        
+        button:hover {
+            background-color: var(--color-text-primary);
+            color: var(--color-bg-secondary);
+        }
+        
+        button:active {
+            transform: translateY(1px);
+        }
+        
+        .primary {
+            background-color: var(--color-text-primary);
+            color: var(--color-bg-secondary);
+        }
+        
+        .primary:hover {
+            background-color: var(--color-text-tertiary);
+        }
+        
+        .instructions {
+            background-color: #f5f5f5;
+            padding: 20px;
+            margin-bottom: 25px;
+            border-left: 3px solid var(--color-text-primary);
+            font-size: 14px;
+        }
+        
+        .instructions p {
+            margin: 8px 0;
+        }
+        
+        .instructions code {
+            background-color: #e8e8e8;
+            padding: 2px 6px;
+            border-radius: 2px;
+            font-size: 12px;
+        }
+        
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background-color: var(--color-text-primary);
+            color: var(--color-bg-secondary);
+            padding: 15px 20px;
+            border-radius: 2px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            opacity: 0;
+            transition: opacity 0.3s;
+            z-index: 1000;
+            font-size: 14px;
+        }
+        
+        .notification.show {
+            opacity: 1;
+        }
+        
+        .example {
+            background-color: #fff;
+            border: 1px solid var(--color-border);
+            padding: 12px;
+            margin-top: 10px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 12px;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        
+        .tip-box {
+            background: #fffbea;
+            border-left: 3px solid #f0b429;
+            padding: 15px;
+            margin: 15px 0;
+            font-size: 13px;
+        }
+
+        .tip-box code {
+            background-color: #FFF3C2;
+            padding: 2px 6px;
+            border-radius: 2px;
+            font-size: 12px;
+        }
+        
+        details {
+            background-color: #f5f5f5;
+            padding: 20px;
+            margin-bottom: 25px;
+            border-left: 3px solid var(--color-text-primary);
+            font-size: 14px;
+        }
+
+        details code {
+            background-color: #e8e8e8;
+            padding: 2px 6px;
+            border-radius: 2px;
+            font-size: 12px;
+        }
+        
+        summary {
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+        
+        summary:hover {
+            color: var(--color-text-secondary);
+        }
+    </style>
+</head>
+<body>
+    <h1>Text to PageForms WikiText Converter</h1>
+    <p class="subtitle">Convert human-readable bibliographic entries (and other items) into PageForms-compatible WikiText, built for the <a href="https://www.qmul.ac.uk/textdiveglobal/">TextDiveGlobal</a> project team.</p>
+    
+    <div class="instructions">
+        <p><strong>How to use:</strong></p>
+        <p>1. Paste your text below (one entry per line, with or without bullet points)</p>
+        <p>2. Mark titles manually by wrapping them in <code>''Title''</code>, or use the <strong>Smart Mark Titles</strong> button</p>
+        <p>3. Click <strong>Convert to WikiText →</strong></p>
+        <p>4. The converter will handle:</p>
+        <p style="margin-left: 20px;">• Commas → <code>&#44;</code></p>
+        <p style="margin-left: 20px;">• Square brackets → <code>&#91;</code> and <code>&#93;</code></p>
+        <p style="margin-left: 20px;">• Pipe symbols → <code>{{!}}</code></p>
+        <p>You can also use the <strong>← Convert from WikiText</strong> button to convert WikiText to display text: this can be useful for checking WikiText without having to upload it to a page.</p></p>
+        <p style="font-size: 12px; margin-top: 8px; color: #999;"><strong>Note:</strong> Curly brackets { } and angle brackets &lt; &gt; will break forms.</p>
+    </div>
+    
+    <details>
+        <summary>Italics</summary>
+        <div style="font-size: 13px; line-height: 1.6; margin-top: 10px;">
+            <p><strong>There are two ways to create italicised text:</strong></p>
+            <ol style="margin: 8px 0 0 0; padding-left: 20px; line-height: 1.8;">
+            <li><strong>Manual</strong>: Type <code>''two apostrophes''</code> around titles yourself</li>
+            <li>For Works Mentioned, you can use the <strong>Smart Mark Titles</strong> function. This should automatically handle most cases, including:
+                <ul style="margin: 3px 0; padding-left: 20px; font-size: 13px;">
+                    <li>Publication info: <code>(Place: Publisher, Year)</code> or <code>(n.p.: n.n., 1576)</code></li>
+                    <li>Parenthetical subtitles: <em>Title (Subtitle)</em> stays within title</li>
+                    <li>Manuscript entries: <code>MS identifier, fols. 144r–187v</code></li>
+                    <li>Translated works: separates translation info from title</li>
+                </ul>
+            </li>
+        </ol>
+        <p style="margin: 10px 0 0 0; font-size: 13px; color: var(--color-text-secondary);">
+            If using the Smart Mark Titles, then it's worth reviewing before converting. Unusual formats may need manual adjustment.
+        </p>
+        </div>
+    </details>
+
+    <details>
+        <summary>Piping</summary>
+        <div style="font-size: 13px; line-height: 1.6; margin-top: 10px;">
+            <p><strong>Piping allows us to differentiate what a link says and where it links to, using the pipe symbol <code>|</code> to separate target link and display text.</strong> This can be especially helpful when contributors want to use chapter-specific terminology for otherwise shared entities.</p>
+            <p><strong>Format:</strong> <code>Linked entity|Displayed text</code></p>
+            <p>Since pipe symbols cannot be used directly in the TDG editor, they will be turned into editor-friendly <code>{{!}}</code> symbols by the converter.</p>
+        </div>
+    </details>
+    
+    <div class="section">
+        <h2>Input (One entry per line)</h2>
+        <textarea id="input" placeholder="Paste your bibliography here, then click Smart Mark or manually add ''apostrophes'':&#10;&#10;• Juan Ginés de Sepúlveda, Democrates primus: De convenentia militaris disciplinae cum christiana religione dialogus, qui inscribitur Democrates (Rome: Antonio Blado, 1535)&#10;• Innocent Gentillet, Discours sur les Moyens de bien gouverner (Anti-Machiavel) (n.p.: n.n., 1576)&#10;• Niccolò Machiavelli, The Prince, translated into English by William Fowler (c. 1580s), Edinburgh, National Library of Scotland, MS Hawthornden 2064, fols. 144r–187v&#10;&#10;After Smart Mark:&#10;• Juan Ginés de Sepúlveda, ''Democrates primus: De convenentia...'' (Rome: Antonio Blado, 1535)&#10;• Innocent Gentillet, ''Discours sur les Moyens de bien gouverner (Anti-Machiavel)'' (n.p.: n.n., 1576)&#10;• Niccolò Machiavelli, ''The Prince'', translated into English by William Fowler (c. 1580s), Edinburgh, National Library of Scotland, MS Hawthornden 2064, fols. 144r–187v"></textarea>
+        
+        <div class="button-group">
+            <button class="primary" onclick="WikiTextConverter.convert()">Convert to WikiText →</button>
+            <button onclick="WikiTextConverter.convert()">Smart Mark Titles</button>
+            <button onclick="WikiTextConverter.reverseConvert()">← Convert from WikiText</button>
+            <button onclick="WikiTextConverter.clearAll()">Clear All</button>
+        </div>
+    </div>
+    
+    <div class="section">
+        <h2>Output (Converted Text)</h2>
+        <textarea id="output" placeholder="Converted text will appear here..." readonly></textarea>
+        <div class="button-group">
+            <button onclick="WikiTextConverter.copyOutput()">Copy to Clipboard</button>
+        </div>
+    </div>
+    
+    <div id="notification" class="notification" role="alert" aria-live="polite"></div>
+    
+    <script>
+        var WikiTextConverter = (function() {
+        'use strict';
+
+            function convert() {
+                const input = document.getElementById('input').value;
+                
+                if (!input.trim()) {
+                    showNotification('Please enter some text to convert', 'error');
+                    return;
+                }
+                
+                // Check for problematic characters
+                const hasCurlyBrackets = input.includes('{') || input.includes('}');
+                const hasAngleBrackets = input.includes('<') || input.includes('>');
+                
+                if (hasCurlyBrackets || hasAngleBrackets) {
+                    const problematicChars = [];
+                    if (hasCurlyBrackets) problematicChars.push('curly brackets { }');
+                    if (hasAngleBrackets) problematicChars.push('angle brackets < >');
+                    
+                    const shouldContinue = confirm(
+                        `Warning: Your text contains ${problematicChars.join(' and ')}, which will break PageForms.\n\n` +
+                        `These characters must be removed or replaced.\n\n` +
+                        `Continue anyway?`
+                    );
+                    
+                    if (!shouldContinue) {
+                        return;
+                    }
+                }
+                
+                // Split by newlines and process each entry
+                const entries = input
+                    .split('\n')
+                    .map(line => line.trim())
+                    .filter(line => line.length > 0)
+                    .map(line => {
+                        // Remove bullet points
+                        line = line.replace(/^[•\-\*]/, '').trim();
+                        line = line.replace(/^\d+\./, '').trim();
+                        
+                        // Replace square brackets
+                        line = line.replace(/\[/g, '&#91;');
+                        line = line.replace(/\]/g, '&#93;');
+                        
+                        // Replace pipe symbols with {{!}}
+                        line = line.replace(/\|/g, '{{!}}');
+                        
+                        // Replace all commas with &#44;
+                        line = line.replace(/,/g, '&#44;');
+                        
+                        return line;
+                    });
+                
+                // Join entries with actual commas (CSV separator)
+                const output = entries.join(', ');
+                
+                document.getElementById('output').value = output;
+                showNotification('Conversion complete');
+            }
+            
+            function smartMarkTitles() {
+                const input = document.getElementById('input');
+
+                if (!input.value.trim()) {
+                    showNotification('Please enter some text to smart mark', 'error');
+                    return;
+                }
+
+                const lines = input.value.split('\n');
+                
+                const processedLines = lines.map(line => {
+                    if (!line.trim()) return line;
+                    
+                    // Skip if already has ''apostrophes''
+                    if (line.includes("''")) return line;
+                    
+                    // Remove bullet point temporarily
+                    const bulletMatch = line.match(/^(\s*[•\-\*]\s*)/);
+                    const bullet = bulletMatch ? bulletMatch[1] : '';
+                    let content = bulletMatch ? line.substring(bullet.length) : line;
+                    
+                    // Find first comma (separates author from rest)
+                    const firstCommaIndex = content.indexOf(',');
+                    if (firstCommaIndex === -1) return line; // No comma found
+                    
+                    const author = content.substring(0, firstCommaIndex);
+                    const rest = content.substring(firstCommaIndex + 1);
+                    
+                    // Try multiple strategies to find where the title ends:
+                    
+                    // Strategy 1: Look for parenthetical publication info at the end
+                    // Pattern: (Place: Publisher, Year) or (n.p.: n.n., Year)
+                    const parentheticalPubRegex = /\([^)]*(?:\d{4}s?|n\.p\.|n\.n\.|c\.\s*\d+)[^)]*\)\s*$/;
+                    let pubInfoMatch = rest.match(parentheticalPubRegex);
+                    
+                    // Strategy 2: If no parenthetical found, look for manuscript-style info
+                    // Pattern: City, Institution, MS identifier, fols./pp. info
+                    // This typically appears after "translated" info or directly after title
+                    if (!pubInfoMatch) {
+                        // Look for patterns like "Edinburgh, National Library..." or ", MS " followed by info
+                        // Try to find ", MS " or ", fols. " or ", pp. " or archive references
+                        const manuscriptRegex = /,\s*(?:[A-Z][a-zA-Z\s]+,\s+)?(?:MS|fols?\.|pp?\.|folios?)\s+[^,]+(?:,\s*[^,]+)*$/;
+                        pubInfoMatch = rest.match(manuscriptRegex);
+                        
+                        // If we found manuscript info, we might need to also check if there's translation info before it
+                        // Pattern: "translated ... by ... (date), manuscript info"
+                        if (pubInfoMatch) {
+                            const beforeManuscript = rest.substring(0, pubInfoMatch.index);
+                            const translationMatch = beforeManuscript.match(/,\s*translated\s+[^,]+by\s+[^(,]+\([^)]+\)\s*$/);
+                            if (translationMatch) {
+                                // The title ends before "translated"
+                                pubInfoMatch = { index: translationMatch.index };
+                            }
+                        }
+                    }
+                    
+                    let title, pubInfo;
+                    
+                    if (pubInfoMatch) {
+                        // Found publication/manuscript info - title is everything before it
+                        const pubInfoStart = pubInfoMatch.index;
+                        const beforePubInfo = rest.substring(0, pubInfoStart);
+                        pubInfo = rest.substring(pubInfoStart);
+                        
+                        // Preserve any trailing whitespace before pubInfo
+                        const trailingSpace = beforePubInfo.match(/\s+$/)?.[0] || '';
+                        title = beforePubInfo.trim();
+                        
+                        // Remove trailing comma or punctuation from title (but not internal commas)
+                        title = title.replace(/[,\s]+$/, '');
+                        
+                        // Special handling: check if title ends with "translated..." - if so, include it in pubInfo
+                        const translatedMatch = title.match(/^(.+?)(,\s*translated\s+.+)$/);
+                        if (translatedMatch) {
+                            title = translatedMatch[1].trim();
+                            pubInfo = translatedMatch[2] + trailingSpace + pubInfo;
+                        } else {
+                            // Ensure proper spacing before pubInfo
+                            pubInfo = trailingSpace + pubInfo;
+                        }
+                        
+                        content = `${author}, ''${title}''${pubInfo}`;
+                    } else {
+                        // No clear publication info found - fall back to simple marking
+                        // But try to be smart about "translated" clauses
+                        const translatedMatch = rest.match(/^(.+?)(,\s*translated\s+.+)$/);
+                        if (translatedMatch) {
+                            title = translatedMatch[1].trim();
+                            pubInfo = translatedMatch[2];
+                            content = `${author}, ''${title}''${pubInfo}`;
+                        } else {
+                            title = rest.trim();
+                            content = `${author}, ''${title}''`;
+                        }
+                    }
+                    
+                    return bullet + content;
+                });
+                
+                input.value = processedLines.join('\n');
+                showNotification('Smart marking complete. Please review complex entries before converting.');
+            }
+            
+            function reverseConvert() {
+                const input = document.getElementById('input').value;
+                
+                if (!input.trim()) {
+                    showNotification('Please enter some text to reverse convert', 'error');
+                    return;
+                }
+                
+                // Use placeholder to protect &#44;
+                const placeholder = '___COMMA_PLACEHOLDER___';
+                let text = input.replace(/&#44;/g, placeholder);
+                
+                // Split by actual commas (CSV separators)
+                const entries = text.split(',').map(entry => entry.trim());
+                
+                // Process each entry
+                const decodedEntries = entries.map(entry => {
+                    // Restore commas
+                    entry = entry.replace(new RegExp(placeholder, 'g'), ',');
+                    
+                    // Remove ''Title'' apostrophes
+                    entry = entry.replace(/''(.*?)''/g, '$1');
+                    
+                    // Restore square brackets
+                    entry = entry.replace(/&#91;/g, '[');
+                    entry = entry.replace(/&#93;/g, ']');
+                    
+                    // Restore pipes (but convert {{!}} to |)
+                    entry = entry.replace(/\{\{!\}\}/g, '|');
+                    
+                    // Add bullet for display
+                    return '• ' + entry;
+                });
+                
+                const output = decodedEntries.join('\n');
+                
+                document.getElementById('output').value = output;
+                showNotification('Reverse conversion complete. Copy output to input to continue editing.');
+            }
+            
+            function copyOutput() {
+                const output = document.getElementById('output');
+                
+                if (!output.value.trim()) {
+                    showNotification('Nothing to copy yet', 'error');
+                    return;
+                }
+                
+                output.select();
+                output.setSelectionRange(0, 99999);
+                
+                try {
+                    document.execCommand('copy');
+                    showNotification('Copied to clipboard');
+                } catch (err) {
+                    navigator.clipboard.writeText(output.value).then(() => {
+                        showNotification('Copied to clipboard');
+                    }).catch(() => {
+                        showNotification('Failed to copy', 'error');
+                    });
+                }
+                
+                window.getSelection().removeAllRanges();
+            }
+            
+            function clearAll() {
+                document.getElementById('input').value = '';
+                document.getElementById('output').value = '';
+                showNotification('Cleared');
+            }
+            
+            function showNotification(message, type = 'success') {
+                const notification = document.getElementById('notification');
+                notification.textContent = message;
+                notification.classList.add('show');
+                
+                setTimeout(() => {
+                    notification.classList.remove('show');
+                }, 2500);
+            }
+            
+            // Keyboard shortcut
+            document.getElementById('input').addEventListener('keydown', function(e) {
+                if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+                    e.preventDefault();
+                    convert();
+                }
+            });
+
+            return {
+                convert: convert,
+                smartMarkTitles: smartMarkTitles,
+                reverseConvert: reverseConvert,
+                copyOutput: copyOutput,
+                clearAll: clearAll
+            };
+        })();
+    </script>
+</body>
+</html>
